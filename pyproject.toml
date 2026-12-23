@@ -1,0 +1,111 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "finai"
+version = "0.1.0"
+description = "Personal Finance AI: double-entry ledger, multi-format statement ingestion, analytics, and advisory engine."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "FinAI Contributors" }]
+keywords = ["finance", "ledger", "personal-finance", "accounting", "ingestion", "ai"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Financial and Insurance Industry",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+validation = ["pydantic>=2.7"]
+plaid = ["plaid-python>=19.0"]
+api = ["fastapi>=0.111", "uvicorn[standard]>=0.30"]
+db = ["sqlalchemy>=2.0", "alembic>=1.13"]
+dev = [
+  "pytest>=8.2",
+  "pytest-cov>=5.0",
+  "ruff>=0.5",
+  "mypy>=1.10",
+]
+all = ["finai[validation,plaid,api,db,dev]"]
+
+[project.urls]
+Homepage = "https://github.com/example/finai"
+Repository = "https://github.com/example/finai"
+Issues = "https://github.com/example/finai/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/finai"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # isort
+  "B",   # flake8-bugbear
+  "C4",  # flake8-comprehensions
+  "UP",  # pyupgrade
+  "SIM", # flake8-simplify
+  "RUF", # ruff-specific rules
+  "TCH", # flake8-type-checking
+  "DTZ", # flake8-datetimez
+]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["finai"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["finai"]
+strict = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_any_generics = true
+no_implicit_reexport = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["plaid.*", "pydantic.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = [
+  "unit: fast isolated unit tests",
+  "integration: tests involving external or multi-component pipelines",
+  "slow: long-running tests",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/finai"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 80
