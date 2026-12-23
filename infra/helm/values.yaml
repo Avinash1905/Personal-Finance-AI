@@ -1,0 +1,41 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/finai/finai-api
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+env:
+  FINAI_ENV: production
+  FINAI_API_PREFIX: /api/v1
+  FINAI_RATE_LIMIT_CAPACITY: "120"
+  FINAI_RATE_LIMIT_REFILL: "2.0"
+  FINAI_CORS_ORIGINS: "https://app.finai.local"
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: api.finai.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
