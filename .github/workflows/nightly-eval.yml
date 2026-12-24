@@ -1,0 +1,70 @@
+name: Nightly Eval & Benchmarks
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly-benchmarks:
+    name: Evaluate Categorizer & Forecaster
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit and integration test suites
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests/integration -p "test_*_flow.py" -v
+
+      - name: Run categorizer benchmark
+        env:
+          PYTHONPATH: src
+        run: |
+          python -c "
+          import json
+          from pathlib import Path
+          from finai.benchmarks.categorizer_bench import run_default_categorizer_bench
+          result = run_default_categorizer_bench()
+          Path('reports').mkdir(exist_ok=True)
+          Path('reports/categorizer_bench.json').write_text(json.dumps(result.to_dict(), indent=2), encoding='utf-8')
+          print(result.format_summary())
+          assert result.accuracy >= 0.85, f'Categorizer accuracy regressed: {result.accuracy}'
+          "
+
+      - name: Run cashflow forecast benchmark
+        env:
+          PYTHONPATH: src
+        run: |
+          python -c "
+          import json
+          from pathlib import Path
+          from finai.benchmarks.forecast_bench import run_default_forecast_bench
+          result = run_default_forecast_bench()
+          Path('reports').mkdir(exist_ok=True)
+          Path('reports/forecast_bench.json').write_text(json.dumps(result.to_dict(), indent=2), encoding='utf-8')
+          print(result.format_summary())
+          "
+
+      - name: Upload nightly benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-eval-py${{ matrix.python-version }}
+          path: reports/
+          retention-days: 30
